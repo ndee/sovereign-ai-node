@@ -9,6 +9,13 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 From this point forward, GitHub Release notes are auto-generated from commit history
 by the `.github/workflows/release.yml` workflow.
 
+## [2.16.5](https://github.com/ndee/sovereign-ai-node/compare/v2.16.4...v2.16.5) (2026-12-02)
+
+
+### Bug Fixes
+
+* **openclaw:** override ws, tar and cross-spawn in the OpenClaw runtime lock ([#374](https://github.com/ndee/sovereign-ai-node/issues/374)) ([11bc4dd](https://github.com/ndee/sovereign-ai-node/commit/11bc4dd5aafadf2f93160cc9d420cd65632e0fd7))
+
 ## [2.16.4](https://github.com/ndee/sovereign-ai-node/compare/v2.16.3...v2.16.4) (2026-11-25)
 
 
