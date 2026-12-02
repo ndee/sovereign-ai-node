@@ -294,14 +294,23 @@ describe("the locked OpenClaw runtime project", () => {
     expect((await readOpenClawRuntimeTemplate(TEMPLATE_DIR)).version).toBe(PIN);
   });
 
-  it.each(LOCKED_RUNTIMES)("$label overrides only undici and zod", async ({ dir }) => {
+  it.each(LOCKED_RUNTIMES)("$label overrides exactly the locked packages", async ({ dir }) => {
     const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-    expect(manifest.overrides).toEqual({ undici: "8.12.4", zod: "4.6.6" });
+    expect(manifest.overrides).toEqual({
+      undici: "8.12.4",
+      zod: "4.6.6",
+      ws: "8.23.0",
+      tar: "7.5.24",
+      "cross-spawn": "7.1.0",
+    });
   });
 
   it.each([
     { name: "undici", version: "8.12.4" },
     { name: "zod", version: "4.6.6" },
+    { name: "ws", version: "8.23.0" },
+    { name: "tar", version: "7.5.24" },
+    { name: "cross-spawn", version: "7.1.0" },
   ])("forces every $name in the shipped tree to $version", async ({ name, version }) => {
     const copies = lockedPackages(await readLock(TEMPLATE_DIR), name);
     expect(copies.length).toBeGreaterThan(0);

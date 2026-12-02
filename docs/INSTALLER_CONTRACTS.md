@@ -142,11 +142,27 @@ A pin change is exactly one edit plus a regenerated lock:
    npm install --package-lock-only --ignore-scripts --install-strategy=shallow
    ```
 
-3. Run `pnpm test:coverage:unit`. The `src/openclaw/bootstrap.test.ts` lock tests fail when the pin, the manifest and the lock disagree, when any `undici` or `zod` in the lock is not its override, or when a package other than one of openclaw's peers sits outside `node_modules/openclaw`.
+3. Run `pnpm test:coverage:unit`. The `src/openclaw/bootstrap.test.ts` lock tests fail when the pin, the manifest and the lock disagree, when the manifest's `overrides` are not exactly the expected set, when any `undici`, `zod`, `ws`, `tar` or `cross-spawn` in the lock is not its override, or when a package other than one of openclaw's peers sits outside `node_modules/openclaw`.
 
 `--install-strategy=shallow` nests every dependency under `node_modules/openclaw`, so the package root the gateway sandbox derives from the CLI holds the runtime. npm still places openclaw's peer dependencies beside it in `node_modules`, which the sandbox therefore also allows.
 
 After writing Sovereign-managed OpenClaw config and environment, the installer installs or repairs the gateway service via `openclaw gateway install` (using `--force` when a rewrite is required).
+
+### Changing an override
+
+The runtime project overrides `undici` (8.12.4), `zod` (4.6.6), `ws` (8.23.0, GHSA-37g9-w4hg-h9qr), `tar` (7.5.24) and `cross-spawn` (7.1.0). OpenClaw imports these from its own `node_modules`, so an override replaces the copy the gateway loads. To add or move one, keep the existing lock so that nothing else is re-resolved:
+
+1. Edit `overrides` in `deploy/openclaw-runtime/package.json` and the expected set in `src/openclaw/bootstrap.test.ts`.
+2. Update the lock in place:
+
+   ```bash
+   cd deploy/openclaw-runtime
+   npm install --package-lock-only --ignore-scripts --install-strategy=shallow
+   ```
+
+3. Run `pnpm test:coverage:unit` and check that the lock diff moves only the overridden packages.
+
+The installer compares the lock in place with the shipped one, so a release that only changes the lock reinstalls the pinned OpenClaw on its next update.
 
 ### First gateway start on OpenClaw 2026.8
 
