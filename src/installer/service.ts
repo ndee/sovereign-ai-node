@@ -28,6 +28,7 @@ import type {
   TestMatrixResult,
   TestOpenrouterResult,
 } from "../contracts/index.js";
+import type { OpenClawLockedRuntimeRefresh } from "../openclaw/bootstrap.js";
 
 export type ManagedAgent = {
   id: string;
@@ -56,6 +57,13 @@ export type ReconcileRuntimeRefreshReport = {
   waitedMs: number;
   /** systemd InvocationID of the gateway after the restart, when readable. */
   invocationId: string | null;
+  /**
+   * What the refresh did with the installed OpenClaw runtime: `reinstalled`
+   * when the shipped lock differed from the one in place, `current` when it
+   * matched, `held` when another OpenClaw version is installed and kept, and
+   * `absent` when the caller's npm prefix holds no OpenClaw.
+   */
+  runtimeLock: OpenClawLockedRuntimeRefresh["outcome"];
 };
 
 /** One template pin transitioned under verified-release authorization. */

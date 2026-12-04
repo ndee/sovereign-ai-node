@@ -1145,6 +1145,192 @@ describe("ShellOpenClawBootstrapper never breaks the runtime in place on a faile
   });
 });
 
+/** A runtime installed from an earlier lock of the same OpenClaw version: an update that only bumped overrides. */
+const ageRuntimeLock = async (runtimeDir: string): Promise<string> => {
+  const lockPath = join(runtimeDir, "package-lock.json");
+  const earlier = JSON.parse(await readFile(lockPath, "utf8"));
+  earlier.packages["node_modules/openclaw/node_modules/ws"].version = "8.21.3";
+  const earlierText = `${JSON.stringify(earlier, null, 2)}\n`;
+  await writeFile(lockPath, earlierText, "utf8");
+  return earlierText;
+};
+
+describe("ShellOpenClawBootstrapper refreshes an installed runtime to the shipped lock", () => {
+  it("reinstalls a runtime of the pinned version whose lock is an earlier one", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, runtimeDir, linkPath } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      await ageRuntimeLock(runtimeDir);
+      calls.length = 0;
+
+      const refreshed = await bootstrapper.refreshLockedRuntime();
+
+      expect(refreshed).toEqual({ outcome: "reinstalled", version: PIN });
+      expect(callsTo(calls, "npm", "ci")).toHaveLength(1);
+      expect(await readFile(join(runtimeDir, "package-lock.json"), "utf8")).toBe(
+        await readFile(join(TEMPLATE_DIR, "package-lock.json"), "utf8"),
+      );
+      expect(await readlink(linkPath())).toBe(
+        join(resolveOpenClawRuntimePackageRoot(runtimeDir), "openclaw.mjs"),
+      );
+    });
+  });
+
+  it("touches nothing and spawns nothing when the lock in place is the shipped one", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, logger } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      calls.length = 0;
+      const info$ = vi.spyOn(logger, "info");
+
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "current",
+        version: PIN,
+      });
+      expect(calls).toEqual([]);
+      expect(info$).not.toHaveBeenCalled();
+    });
+  });
+
+  it("keeps an installed OpenClaw of another version without installing anything", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, runtimeDir, linkPath, prefix } = await unprivilegedInstall(
+        {},
+        async (serviceHome) => {
+          await installGlobally(join(serviceHome, ".npm-global"));
+        },
+      );
+
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "held",
+        version: EARLIER,
+      });
+      expect(calls).toEqual([]);
+      expect(existsSync(runtimeDir)).toBe(false);
+      expect(await readlink(linkPath())).toBe(join(globalRootOf(prefix), "openclaw.mjs"));
+    });
+  });
+
+  it("keeps the version the CLI reports when it differs from the locked package on disk", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, runtimeDir } = await unprivilegedInstall({
+        detect: async () => ok("openclaw --version", `OpenClaw ${EARLIER}`),
+      });
+      await bootstrapper.ensureInstalled({ ...INSTALL, allowVersionChange: true });
+      const earlierLock = await ageRuntimeLock(runtimeDir);
+      calls.length = 0;
+
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "held",
+        version: EARLIER,
+      });
+      expect(callsTo(calls, "npm", "ci")).toHaveLength(0);
+      expect(await readFile(join(runtimeDir, "package-lock.json"), "utf8")).toBe(earlierLock);
+    });
+  });
+
+  it("installs nothing when this prefix holds no OpenClaw", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, runtimeDir, linkPath } = await unprivilegedInstall();
+
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "absent",
+        version: null,
+      });
+      expect(calls).toEqual([]);
+      expect(existsSync(runtimeDir)).toBe(false);
+      expect(existsSync(linkPath())).toBe(false);
+    });
+  });
+
+  // A root reconcile on a host whose runtime the service user installed in
+  // its own prefix: root must not install a second runtime into its prefix.
+  it("installs nothing into npm's global prefix as root when the runtime lives elsewhere", async () => {
+    const globalPrefix = await mkdtemp(join(tmpdir(), "openclaw-global-prefix-"));
+    const world = createWorld(() => join(globalPrefix, "bin"), { globalPrefix });
+    const bootstrapper = new ShellOpenClawBootstrapper(world.runner, createLogger());
+
+    const refreshed = await withUid(0, () => bootstrapper.refreshLockedRuntime());
+
+    expect(refreshed).toEqual({ outcome: "absent", version: null });
+    expect(world.calls.map(commandLine)).toEqual(["npm prefix -g"]);
+    expect(existsSync(resolveOpenClawRuntimeDir(globalPrefix))).toBe(false);
+  });
+
+  it("reports the runtime as current when the install finds nothing to do", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, runtimeDir } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      await ageRuntimeLock(runtimeDir);
+      const ensure = vi.spyOn(bootstrapper, "ensureInstalled").mockResolvedValue({
+        binaryPath: "openclaw",
+        version: PIN,
+        installMethod: "locked_project",
+        reinstalled: false,
+      });
+
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "current",
+        version: PIN,
+      });
+      expect(ensure).toHaveBeenCalledWith({
+        version: PIN,
+        noOnboard: true,
+        noPrompt: true,
+        skipIfCompatibleInstalled: true,
+      });
+    });
+  });
+
+  it("leaves the runtime in place and fails when the reinstall's npm ci fails", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, runtimeDir, linkPath, serviceHome } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      const earlierLock = await ageRuntimeLock(runtimeDir);
+      const linkBefore = await readlink(linkPath());
+      const failingWorld = createWorld(() => dirname(linkPath()), {
+        ciResult: {
+          command: "npm ci --omit=dev --no-audit --no-fund",
+          exitCode: 1,
+          stdout: "",
+          stderr: "ETARGET registry error",
+        },
+      });
+      const failing = new ShellOpenClawBootstrapper(
+        failingWorld.runner,
+        createLogger(),
+        serviceHome,
+      );
+
+      await expect(failing.refreshLockedRuntime()).rejects.toMatchObject({
+        code: "OPENCLAW_INSTALL_FAILED",
+        retryable: true,
+        details: { runtimeDir, stderr: "ETARGET registry error" },
+      });
+      expect(await readFile(join(runtimeDir, "package-lock.json"), "utf8")).toBe(earlierLock);
+      expect(await readlink(linkPath())).toBe(linkBefore);
+      expect(existsSync(join(resolveOpenClawRuntimePackageRoot(runtimeDir), "package.json"))).toBe(
+        true,
+      );
+      expect(existsSync(`${runtimeDir}.staging`)).toBe(false);
+    });
+  });
+
+  it("fails like the install when the build carries no runtime project", async () => {
+    const bootstrapper = new ShellOpenClawBootstrapper(
+      createWorld(() => "/nonexistent").runner,
+      createLogger(),
+      undefined,
+      null,
+    );
+
+    await expect(bootstrapper.refreshLockedRuntime()).rejects.toMatchObject({
+      code: "OPENCLAW_INSTALL_FAILED",
+      retryable: false,
+    });
+  });
+});
+
 describe("ShellOpenClawBootstrapper repairs bundled extension dependencies in the runtime", () => {
   it("installs missing matrix extension dependencies as the service user", async () => {
     await withUid(1001, async () => {

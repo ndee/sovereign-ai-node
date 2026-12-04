@@ -81,6 +81,7 @@ const withCwd = async (dir: string, action: () => Promise<void>): Promise<void> 
 const buildService = (paths: SovereignPaths): RealInstallerService =>
   new RealInstallerService(createLogger(), paths, {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => {
         throw new Error("not used");

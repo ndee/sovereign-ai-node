@@ -1220,6 +1220,7 @@ describe("RealInstallerService", () => {
     let capturedRequestedSlug = "";
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -1375,6 +1376,7 @@ describe("RealInstallerService", () => {
     const capturedSlugs: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -1532,6 +1534,7 @@ describe("RealInstallerService", () => {
     let capturedEnrollmentToken = "";
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -1696,6 +1699,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -1829,6 +1833,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -2024,6 +2029,7 @@ describe("RealInstallerService", () => {
       | undefined;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -2225,6 +2231,7 @@ describe("RealInstallerService", () => {
     let imapTestCalls = 0;
     let matrixProvisionCalls = 0;
     const fakeBootstrapper: OpenClawBootstrapper = {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async (opts): Promise<OpenClawInstallInfo> => {
         ensureInstalledCalls.push(opts);
@@ -2374,6 +2381,7 @@ describe("RealInstallerService", () => {
     let gatewayInstallForceArg: boolean | undefined;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -2606,6 +2614,7 @@ describe("RealInstallerService", () => {
     let sentMessageBody = "";
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -3007,6 +3016,7 @@ describe("RealInstallerService", () => {
     const execCalls: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         // The kept CLI answered the bootstrap step, then stopped answering, so
         // the config shape falls back to the version the step recorded.
         detectInstalled: async () => null,
@@ -3155,6 +3165,7 @@ describe("RealInstallerService", () => {
     let sentMessageBody = "";
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.8.35",
@@ -3399,6 +3410,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -3713,6 +3725,7 @@ describe("RealInstallerService", () => {
     let pluginEnableCalls = 0;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -3876,6 +3889,7 @@ describe("RealInstallerService", () => {
     const observedMatrixUrls: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -4072,6 +4086,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -4196,6 +4211,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -4475,6 +4491,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -4828,6 +4845,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -5094,6 +5112,7 @@ describe("RealInstallerService", () => {
     const service = new RealInstallerService(createLogger(), paths, {
       fetchImpl: gatewayListeningFetch,
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -5247,6 +5266,7 @@ describe("RealInstallerService", () => {
     const service = new RealInstallerService(createLogger(), paths, {
       fetchImpl: gatewayListeningFetch,
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -5413,6 +5433,7 @@ describe("RealInstallerService", () => {
     const service = new RealInstallerService(createLogger(), paths, {
       fetchImpl: gatewayListeningFetch,
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -5560,6 +5581,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -5799,6 +5821,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -6071,6 +6094,7 @@ describe("RealInstallerService", () => {
     const commandCalls: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -6299,6 +6323,7 @@ describe("RealInstallerService", () => {
     const fetchCalls: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -6580,6 +6605,7 @@ describe("RealInstallerService", () => {
       const setUserAvatarCalls: SetUserAvatarInput[] = [];
       const service = new RealInstallerService(createLogger(), paths, {
         openclawBootstrapper: {
+          refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
           detectInstalled: async () => null,
           ensureInstalled: async () => {
             throw new Error("not used");
@@ -6957,6 +6983,7 @@ describe("RealInstallerService", () => {
       },
       {
         openclawBootstrapper: {
+          refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
           detectInstalled: async () => null,
           ensureInstalled: async () => {
             throw new Error("not used");
@@ -7088,6 +7115,7 @@ describe("RealInstallerService", () => {
     await mkdir(paths.secretsDir, { recursive: true });
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -7245,6 +7273,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -7398,6 +7427,7 @@ describe("RealInstallerService", () => {
       },
       {
         openclawBootstrapper: {
+          refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
           detectInstalled: async () => null,
           ensureInstalled: async () => {
             throw new Error("not used");
@@ -7502,6 +7532,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -7647,6 +7678,7 @@ describe("RealInstallerService", () => {
     let gatewayRestarts = 0;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -7934,6 +7966,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -8073,6 +8106,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -8241,6 +8275,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -8516,6 +8551,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -8686,6 +8722,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -8958,6 +8995,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9091,6 +9129,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9216,6 +9255,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9356,6 +9396,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9488,6 +9529,7 @@ describe("RealInstallerService", () => {
     const service = new RealInstallerService(createLogger(), paths, {
       fetchImpl: gatewayListeningFetch,
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9620,6 +9662,7 @@ describe("RealInstallerService", () => {
     const service = new RealInstallerService(createLogger(), paths, {
       fetchImpl: gatewayListeningFetch,
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9763,6 +9806,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -9900,6 +9944,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -10040,6 +10085,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -10165,6 +10211,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -10278,6 +10325,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -10382,6 +10430,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -10501,6 +10550,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -10570,6 +10620,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -10722,6 +10773,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -10947,6 +10999,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -11122,6 +11175,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -11215,6 +11269,7 @@ describe("RealInstallerService", () => {
     let gatewayRestartCalls = 0;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -11390,6 +11445,7 @@ describe("RealInstallerService", () => {
   ): Promise<RealInstallerService> =>
     new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({ binaryPath: "/usr/local/bin/openclaw", version: "0.2.0" }),
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -11557,6 +11613,7 @@ describe("RealInstallerService", () => {
     let gatewayRestartCalls = 0;
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -12818,6 +12875,7 @@ describe("RealInstallerService", () => {
     const fetchCalls: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -13019,6 +13077,7 @@ describe("RealInstallerService", () => {
     const openclawCommands: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -13315,6 +13374,7 @@ describe("RealInstallerService", () => {
     let sentMessageBody = "";
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -13568,6 +13628,7 @@ describe("RealInstallerService", () => {
     const joinedMemberAuthorizations: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "2026.3.13",
@@ -13991,6 +14052,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -14128,6 +14190,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -14268,6 +14331,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -14459,6 +14523,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -14604,6 +14669,7 @@ describe("RealInstallerService", () => {
 
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -14769,6 +14835,7 @@ describe("RealInstallerService", () => {
     const execCommands: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -14941,6 +15008,7 @@ describe("RealInstallerService", () => {
     const execCommands: string[] = [];
     const service = new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
           version: "0.2.0",
@@ -15051,6 +15119,7 @@ describe("ensureRelayTunnelService", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -15469,6 +15538,7 @@ describe("tryReuseExistingRelayEnrollment", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -15730,6 +15800,7 @@ describe("probeRelayPassthroughTls (fail-closed gating)", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -15972,6 +16043,7 @@ describe("runSmokeChecks relay passthrough gate", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -16198,6 +16270,7 @@ describe("resolveRelayEnrollment passthrough refresh on upgrade", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -17110,6 +17183,7 @@ describe("resolveStableInstallationId", () => {
 
   const unusedDeps = {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => ({
         binaryPath: "/usr/local/bin/openclaw",
@@ -17279,6 +17353,7 @@ describe("RealInstallerService.resolveServiceUserHome", () => {
   ): RealInstallerService =>
     new RealInstallerService(createLogger(), buildPaths(), {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async (opts): Promise<OpenClawInstallInfo> => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -17410,6 +17485,7 @@ describe("RealInstallerService bot unit PATH carries the service npm prefix (#23
   ): RealInstallerService =>
     new RealInstallerService(createLogger(), buildPaths(), {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async (opts): Promise<OpenClawInstallInfo> => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -17584,6 +17660,7 @@ describe("ensureMatrixCryptoRuntimeWritable (issue #207)", () => {
   ): ConstructorParameters<typeof RealInstallerService>[2] =>
     ({
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => null,
         ensureInstalled: async () => {
           throw new Error("not used");
@@ -18128,6 +18205,7 @@ describe("typed tools, scan agents and exec pinning", () => {
   ): RealInstallerService =>
     new RealInstallerService(createLogger(), paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({ binaryPath: "/usr/local/bin/openclaw", version: "0.2.0" }),
         ensureInstalled: async () => ({
           binaryPath: "/usr/local/bin/openclaw",
@@ -18604,6 +18682,7 @@ describe("typed tools, scan agents and exec pinning", () => {
       const commands: string[] = [];
       const service = new RealInstallerService(createLogger(), paths, {
         openclawBootstrapper: {
+          refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
           detectInstalled: async () => null,
           ensureInstalled: async () => {
             throw new Error("not used");
@@ -19025,6 +19104,7 @@ describe("gateway user-service install and the systemd user bus", () => {
 
     const service = new RealInstallerService(logger, paths, {
       openclawBootstrapper: {
+        refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
         detectInstalled: async () => ({ binaryPath: "/usr/local/bin/openclaw", version: "0.2.0" }),
         ensureInstalled: async (opts) => ({
           binaryPath: "/usr/local/bin/openclaw",

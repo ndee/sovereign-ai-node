@@ -88,6 +88,7 @@ describe("OpenClaw temp dir across gateway restarts", () => {
         ? {}
         : {
             openclawBootstrapper: {
+              refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
               detectInstalled: async () => null,
               ensureInstalled: async () => installInfo,
             } as OpenClawBootstrapper,
