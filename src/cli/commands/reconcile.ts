@@ -45,6 +45,7 @@ const reconcileResultSchema = z
         ready: z.boolean(),
         waitedMs: z.number(),
         invocationId: z.string().nullable(),
+        runtimeLock: z.enum(["absent", "current", "held", "reinstalled"]),
       })
       .strict()
       .nullable()
@@ -69,10 +70,11 @@ const reconcileResultSchema = z
  * the local checkout, and none may be added.
  *
  * `--refresh-runtime` is for updaters that replaced the node package in place:
- * after the workspaces it re-renders the OpenClaw runtime artifacts, restarts
- * the gateway and waits for it, and reports the outcome as `runtimeRefresh`. A
- * gateway that does not become ready fails with GATEWAY_REFRESH_FAILED. Without
- * the flag the gateway is left alone.
+ * after the workspaces it reinstalls an OpenClaw runtime of the pinned version
+ * whose lock differs from the shipped one, re-renders the OpenClaw runtime
+ * artifacts, restarts the gateway and waits for it, and reports the outcome as
+ * `runtimeRefresh`. A failed reinstall or a gateway that does not become ready
+ * fails with GATEWAY_REFRESH_FAILED. Without the flag the gateway is left alone.
  *
  * Exposed as a CLI command rather than an HTTP route on purpose: the updater
  * restarts the Pro API immediately after installing, so an in-flight HTTP call

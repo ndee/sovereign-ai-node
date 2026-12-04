@@ -63,6 +63,7 @@ describe("reconcile command", () => {
       ready: true,
       waitedMs: 4_321,
       invocationId: "4b6f1e0c2a9d4f1b8e3c7a5d6f0e1b2c",
+      runtimeLock: "reinstalled",
     };
     const reconcile = vi.fn(async () => ({ ...baseResult, runtimeRefresh }));
 

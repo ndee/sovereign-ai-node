@@ -3592,12 +3592,27 @@ export class RealInstallerService implements InstallerService {
    *      gateway unit's ExecStartPre waits for the local homeserver;
    *   2. OpenClaw version migration — before the render, because the renderer
    *      writes config for the pinned OpenClaw release;
-   *   3. "openclaw-runtime" — render, managed env, restart, readiness.
+   *   3. "openclaw-runtime-lock" — reinstall a runtime of the pinned version
+   *      whose lock changed, before the render, because the render resolves
+   *      the gateway's package roots from the installed CLI. A failure stops
+   *      the refresh before the restart, so the gateway keeps running the
+   *      runtime that the staged install left in place;
+   *   4. "openclaw-runtime" — render, managed env, restart, readiness.
    */
   private runtimeRefreshSteps(): RuntimeRefreshStep[] {
     // TODO: bundled Matrix refresh step (1).
     // TODO: OpenClaw version migration step (2).
     return [
+      {
+        id: "openclaw-runtime-lock",
+        run: async (state) => {
+          const refreshed = await this.openclawBootstrapper.refreshLockedRuntime();
+          if (refreshed.outcome === "reinstalled") {
+            await this.clearOpenClawRuntimeCaches();
+          }
+          state.report.runtimeLock = refreshed.outcome;
+        },
+      },
       {
         id: "openclaw-runtime",
         run: async (state) => {
@@ -3610,6 +3625,7 @@ export class RealInstallerService implements InstallerService {
             });
           }
           state.report = {
+            ...state.report,
             rendered: true,
             restarted: gateway.unitStarted,
             ready: true,
@@ -3626,7 +3642,14 @@ export class RealInstallerService implements InstallerService {
       // Re-read: the reconcile may just have committed new template pins, and
       // the render resolves every agent's template through them.
       runtimeConfig: await this.readRuntimeConfig(),
-      report: { rendered: false, restarted: false, ready: false, waitedMs: 0, invocationId: null },
+      report: {
+        rendered: false,
+        restarted: false,
+        ready: false,
+        waitedMs: 0,
+        invocationId: null,
+        runtimeLock: "absent",
+      },
     };
     for (const step of this.runtimeRefreshSteps()) {
       try {

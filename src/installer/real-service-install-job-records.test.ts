@@ -51,6 +51,7 @@ const buildRequestWithInlineSecrets = (): InstallRequest => ({
 const createService = (paths: SovereignPaths): RealInstallerService =>
   new RealInstallerService(createLogger(), paths, {
     openclawBootstrapper: {
+      refreshLockedRuntime: async () => ({ outcome: "absent", version: null }),
       detectInstalled: async () => null,
       ensureInstalled: async () => {
         throw new Error("unexpected ensureInstalled call");

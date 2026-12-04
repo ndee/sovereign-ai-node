@@ -162,7 +162,14 @@ The runtime project overrides `undici` (8.12.4), `zod` (4.6.6), `ws` (8.23.0, GH
 
 3. Run `pnpm test:coverage:unit` and check that the lock diff moves only the overridden packages.
 
-The installer compares the lock in place with the shipped one, so a release that only changes the lock reinstalls the pinned OpenClaw on its next update.
+The installer compares the lock in place with the shipped one, so a release that only changes the lock reinstalls the pinned OpenClaw on its next update. That holds for both update paths: an install job (`sovereign-node update`, an `install.sh` rerun) runs the bootstrap step, and an updater that replaces the node package in place runs `sovereign-node reconcile --refresh-runtime`, whose first runtime step does the same before it renders and restarts the gateway:
+
+- the runtime in place came from the shipped lock: nothing is installed and the OpenClaw CLI is not run; `runtimeRefresh.runtimeLock` is `current`;
+- the installed OpenClaw is the pinned version but its lock differs: the same staged `npm ci` as the bootstrap step replaces it, the OpenClaw runtime caches are cleared, and the restart that follows loads it; `runtimeLock` is `reinstalled`;
+- another OpenClaw version is installed: it is kept exactly as described under "Keeping the installed OpenClaw version"; `runtimeLock` is `held`;
+- the caller's npm prefix holds no OpenClaw (for example a root reconcile on a host whose runtime the service user installed in its own prefix): nothing is installed; `runtimeLock` is `absent`.
+
+A failed reinstall fails the reconcile with `GATEWAY_REFRESH_FAILED` (`details.step = "openclaw-runtime-lock"`, `details.cause.code = "OPENCLAW_INSTALL_FAILED"`) before the render and the restart. The staged install leaves the previous runtime in place, so the gateway keeps running it.
 
 ### First gateway start on OpenClaw 2026.8
 

@@ -80,9 +80,20 @@ export type OpenClawInstallInfo = {
   held?: boolean;
 };
 
+/**
+ * What `refreshLockedRuntime` did: `absent` (no OpenClaw in this prefix, so
+ * nothing to refresh), `held` (another OpenClaw version is installed and
+ * kept), `current` (the runtime in place came from the shipped lock) or
+ * `reinstalled`.
+ */
+export type OpenClawLockedRuntimeRefresh =
+  | { outcome: "absent"; version: null }
+  | { outcome: "held" | "current" | "reinstalled"; version: string };
+
 export interface OpenClawBootstrapper {
   detectInstalled(): Promise<DetectedOpenClaw | null>;
   ensureInstalled(opts: OpenClawInstallOptions): Promise<OpenClawInstallInfo>;
+  refreshLockedRuntime(): Promise<OpenClawLockedRuntimeRefresh>;
 }
 
 /**
@@ -531,6 +542,51 @@ export class ShellOpenClawBootstrapper implements OpenClawBootstrapper {
       version: installed.version,
       installMethod: "locked_project",
       reinstalled: true,
+    };
+  }
+
+  /**
+   * Bring an installed runtime of the locked OpenClaw version in line with the
+   * shipped lock, for an update that replaces the node package without running
+   * an install job: a release that only changes the lock (an override bump)
+   * must still replace the packages the gateway loads.
+   *
+   * Narrower than `ensureInstalled` on purpose. It never installs OpenClaw into
+   * a prefix that holds none, because a root caller on a host whose runtime the
+   * service user installed in its own prefix would otherwise put a second,
+   * unused runtime into npm's global prefix. It decides from the files on disk
+   * first, so an unchanged lock costs no process spawn. Only a changed lock
+   * goes through `ensureInstalled`, which keeps another OpenClaw version and
+   * stages the install so a failure leaves the runtime in place.
+   */
+  async refreshLockedRuntime(): Promise<OpenClawLockedRuntimeRefresh> {
+    const template = await this.readRuntimeTemplate();
+    const npmPrefix = await this.resolveInstallPrefix();
+    const runtimeDir = resolveOpenClawRuntimeDir(npmPrefix);
+    const [installed] = await findInstalledOpenClawPackages(npmPrefix, runtimeDir);
+    if (installed === undefined) {
+      return { outcome: "absent", version: null };
+    }
+    if (!versionsMatch(installed.version, template.version)) {
+      return { outcome: "held", version: installed.version };
+    }
+    if (await isLockedRuntimeCurrent(runtimeDir, npmPrefix, template)) {
+      return { outcome: "current", version: installed.version };
+    }
+    this.logger.info(
+      { openclawVersion: template.version, runtimeDir },
+      "The OpenClaw runtime in place was not installed from the shipped lock; reinstalling it",
+    );
+    const result = await this.ensureInstalled({
+      version: template.version,
+      noOnboard: true,
+      noPrompt: true,
+      skipIfCompatibleInstalled: true,
+    });
+    return {
+      outcome:
+        result.held === true ? "held" : result.reinstalled === true ? "reinstalled" : "current",
+      version: result.version,
     };
   }
 
