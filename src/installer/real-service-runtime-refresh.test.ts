@@ -23,6 +23,12 @@ import type { GatewayReadinessOutcome } from "./gateway-readiness.js";
 import { RealInstallerService } from "./real-service.js";
 import type { RuntimeConfig } from "./real-service-shared.js";
 
+// The fake package below is not the one the shipped patches were made for.
+vi.mock("../openclaw/runtime-patches.js", async (importActual) => ({
+  ...(await importActual<typeof import("../openclaw/runtime-patches.js")>()),
+  OPENCLAW_RUNTIME_PATCHES: [],
+}));
+
 type Internals = {
   writeOpenClawRuntimeArtifacts(config: RuntimeConfig): Promise<void>;
   setManagedOpenClawEnv(config: RuntimeConfig): void;

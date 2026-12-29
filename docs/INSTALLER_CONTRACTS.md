@@ -104,6 +104,7 @@ Default behavior:
 - install the current Sovereign-pinned OpenClaw version `2026.8.35` from the locked runtime project shipped in `deploy/openclaw-runtime/` (a `package.json` with `undici` `8.12.4` and `zod` `4.6.6` overrides and its committed `package-lock.json`); never from the upstream `openclaw.ai/install.sh` and never with a bare `npm install -g`
 - install it with `npm ci --omit=dev` into `<prefix>/lib/sovereign-openclaw-runtime`, where `<prefix>` is `<serviceHome>/.npm-global` for an unprivileged install and npm's global prefix (`npm prefix -g`) for a root install, then link `<prefix>/bin/openclaw` to the locked CLI
 - stage the install next to the runtime in place and swap it in only after `npm ci` succeeds, so a failed install leaves the previous runtime working; a rerun skips the install when the runtime in place was installed from the same lock and `<prefix>/bin/openclaw` points into it, so a release that only changes the lock (an override bump) reinstalls the pinned OpenClaw
+- patch the staged runtime before the swap (see "Runtime patches"); a patch that does not fit stops the install
 - keep an installed OpenClaw whose version differs from the pin (see below); a host without OpenClaw gets the pin
 - require Node.js `>=22.22.3 <23` for both the process running `sovereign-node` and the system Node the gateway runs on (preflight checks `node-version` and `gateway-node-version`); `install.sh` upgrades or installs Node.js 22 from NodeSource when needed
 - skip OpenClaw onboarding because Sovereign owns the domain-specific configuration flow
@@ -142,7 +143,8 @@ A pin change is exactly one edit plus a regenerated lock:
    npm install --package-lock-only --ignore-scripts --install-strategy=shallow
    ```
 
-3. Run `pnpm test:coverage:unit`. The `src/openclaw/bootstrap.test.ts` lock tests fail when the pin, the manifest and the lock disagree, when the manifest's `overrides` are not exactly the expected set, when any `undici`, `zod`, `ws`, `tar` or `cross-spawn` in the lock is not its override, or when a package other than one of openclaw's peers sits outside `node_modules/openclaw`.
+3. Redo or drop the runtime patches (see "Runtime patches"): their hashes belong to the old release.
+4. Run `pnpm test:coverage:unit`. The `src/openclaw/bootstrap.test.ts` lock tests fail when the pin, the manifest and the lock disagree, when the manifest's `overrides` are not exactly the expected set, when any `undici`, `zod`, `ws`, `tar` or `cross-spawn` in the lock is not its override, or when a package other than one of openclaw's peers sits outside `node_modules/openclaw`.
 
 `--install-strategy=shallow` nests every dependency under `node_modules/openclaw`, so the package root the gateway sandbox derives from the CLI holds the runtime. npm still places openclaw's peer dependencies beside it in `node_modules`, which the sandbox therefore also allows.
 
@@ -170,6 +172,22 @@ The installer compares the lock in place with the shipped one, so a release that
 - the caller's npm prefix holds no OpenClaw (for example a root reconcile on a host whose runtime the service user installed in its own prefix): nothing is installed; `runtimeLock` is `absent`.
 
 A failed reinstall fails the reconcile with `GATEWAY_REFRESH_FAILED` (`details.step = "openclaw-runtime-lock"`, `details.cause.code = "OPENCLAW_INSTALL_FAILED"`) before the render and the restart. The staged install leaves the previous runtime in place, so the gateway keeps running it.
+
+### Runtime patches
+
+`src/openclaw/runtime-patches.ts` holds the changes node makes to the pinned OpenClaw package. Each one adds a line to one file and records the SHA-256 of the file before and after. The staged install applies them after `npm ci` and before the swap:
+
+1. the file must have the recorded original hash;
+2. the line is added;
+3. the file must then have the recorded patched hash.
+
+A mismatch at step 1 or 3 fails the install with `OPENCLAW_INSTALL_FAILED` (not retryable, `details.patch`, `details.path`, `details.expectedSha256`, `details.actualSha256`). The staging directory is removed and the runtime in place stays as it was, so an update stops before the render and the restart.
+
+A runtime counts as current only when every patched file has its patched hash. Both update paths described above therefore reinstall a pinned OpenClaw that came from an earlier release without the patch; `runtimeLock` is then `reinstalled`. An OpenClaw kept at another version is not patched.
+
+The one patch today is `openrouter-routing-on-llm-task`. OpenClaw 2026.8 applies the provider routing rule from `agents.defaults.models["openrouter/<model>"].params.provider` (`zdr`, `data_collection`, `allow_fallbacks`, `only`) to chat turns but not to `llm-task` requests, because its OpenRouter plugin registers no hook for them. The patch registers it. `scripts/ci/verify-openrouter-routing.sh` reads the requests the installed gateway really sends. CI runs it after a fresh install, and again after the patch was taken out and `reconcile --refresh-runtime` or an install rerun had to put it back. It keeps OpenRouter's real address and redirects the connection to a local stand-in: with another base URL OpenClaw sends the rule even without the patch, so such a test would prove nothing. It also runs the unpatched plugin and requires the rule to be missing there.
+
+To redo the patch for a new pin, run `npm ci --omit=dev` in a copy of `deploy/openclaw-runtime`, check whether the plugin still lacks a `wrapSimpleCompletionStreamFn`, and update the anchor line, the added line and both hashes. Drop the patch, and the control case of the check, when OpenClaw sends the rule by itself.
 
 ### First gateway start on OpenClaw 2026.8
 
