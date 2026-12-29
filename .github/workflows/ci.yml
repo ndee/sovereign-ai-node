@@ -469,7 +469,7 @@ jobs:
       # reached the node saves with a warning instead, so the step is skipped.
       - name: Verify an unservable OpenRouter model is refused and nothing is written
         run: |
-          if ! curl -sf -o /dev/null --max-time 20 https://openrouter.ai/api/v1/models/qwen/qwen3-30b-a3b-instruct-2507/endpoints; then
+          if ! curl -sf -o /dev/null --max-time 20 https://openrouter.ai/api/v1/models/qwen/qwen3.8-27b/endpoints; then
             echo "::warning::OpenRouter metadata unreachable from this runner; servability refusal not exercised"
             exit 0
           fi
@@ -499,7 +499,7 @@ jobs:
           printf '[Service]\nExecPaths=/usr/bin/sleep\nExecStart=\nExecStart=/usr/bin/sleep 600\n' | sudo tee "$dropin/ci-never-listens.conf" > /dev/null
           rc=0
           sudo env "PATH=$PATH" SOVEREIGN_NODE_GATEWAY_READY_TIMEOUT_MS=30000 \
-            sovereign-node reconfigure openrouter --model qwen/qwen3-30b-a3b-instruct-2507 --json \
+            sovereign-node reconfigure openrouter --model qwen/qwen3.8-27b --json \
             > /tmp/reconfigure.json || rc=$?
           jq . /tmp/reconfigure.json
           test "$rc" -eq 0
@@ -526,7 +526,7 @@ jobs:
       # The model change above re-rendered the config: the catalog refresh
       # stays off and the gateway replies on the new model.
       - name: Verify the model change kept the catalog refresh off and the gateway replies
-        run: sudo env "PATH=$PATH" bash scripts/ci/verify-model-catalog-refresh.sh qwen/qwen3-30b-a3b-instruct-2507
+        run: sudo env "PATH=$PATH" bash scripts/ci/verify-model-catalog-refresh.sh qwen/qwen3.8-27b
 
       # The bot accounts keep the same sender allowlist when federation is
       # switched on, when it is switched off, and on a later render with it on.
@@ -940,7 +940,7 @@ jobs:
       - name: Reconfigure OpenRouter through the setup API and require a restarted, ready gateway
         run: |
           before="$(systemctl show -p ActiveEnterTimestampMonotonic --value sovereign-openclaw-gateway.service)"
-          sudo env "PATH=$PATH" bash "$WEB_E2E" reconfigure-openrouter qwen/qwen3-30b-a3b-instruct-2507 /tmp/web-reconfigure.json
+          sudo env "PATH=$PATH" bash "$WEB_E2E" reconfigure-openrouter qwen/qwen3.8-27b /tmp/web-reconfigure.json
           jq -e '
             .result.gateway.ready == true
             and .result.gateway.restarted == true
