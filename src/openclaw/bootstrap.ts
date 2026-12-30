@@ -25,6 +25,11 @@ import {
   type ExecRunner,
   resolveTraversableSpawnCwd,
 } from "../system/exec.js";
+import {
+  applyOpenClawRuntimePatches,
+  areOpenClawRuntimePatchesApplied,
+  OPENCLAW_RUNTIME_PATCHES,
+} from "./runtime-patches.js";
 
 const OPENCLAW_DETECT_TIMEOUT_MS = 20_000;
 const OPENCLAW_INSTALL_TIMEOUT_MS = 15 * 60_000;
@@ -40,7 +45,8 @@ const BUNDLED_OPENCLAW_EXTENSION_REPAIR_TARGETS = [
 // runtime project in deploy/openclaw-runtime, whose package.json and
 // package-lock.json must name this exact version (a unit test enforces it).
 // Changing the pin is this edit plus regenerating that lock; see
-// docs/INSTALLER_CONTRACTS.md.
+// docs/INSTALLER_CONTRACTS.md. The patches in runtime-patches.ts name files of
+// this release by hash, so they have to be redone or dropped with it.
 export const SOVEREIGN_PINNED_OPENCLAW_VERSION = "2026.8.35";
 export const SOVEREIGN_PINNED_OPENCLAW_VERSION_ALIAS = "pinned-by-sovereign";
 
@@ -83,8 +89,8 @@ export type OpenClawInstallInfo = {
 /**
  * What `refreshLockedRuntime` did: `absent` (no OpenClaw in this prefix, so
  * nothing to refresh), `held` (another OpenClaw version is installed and
- * kept), `current` (the runtime in place came from the shipped lock) or
- * `reinstalled`.
+ * kept), `current` (the runtime in place came from the shipped lock and
+ * carries the runtime patches) or `reinstalled`.
  */
 export type OpenClawLockedRuntimeRefresh =
   | { outcome: "absent"; version: null }
@@ -547,15 +553,16 @@ export class ShellOpenClawBootstrapper implements OpenClawBootstrapper {
 
   /**
    * Bring an installed runtime of the locked OpenClaw version in line with the
-   * shipped lock, for an update that replaces the node package without running
-   * an install job: a release that only changes the lock (an override bump)
-   * must still replace the packages the gateway loads.
+   * shipped lock and runtime patches, for an update that replaces the node
+   * package without running an install job: a release that only changes the
+   * lock (an override bump) or a patch must still replace the packages the
+   * gateway loads.
    *
    * Narrower than `ensureInstalled` on purpose. It never installs OpenClaw into
    * a prefix that holds none, because a root caller on a host whose runtime the
    * service user installed in its own prefix would otherwise put a second,
    * unused runtime into npm's global prefix. It decides from the files on disk
-   * first, so an unchanged lock costs no process spawn. Only a changed lock
+   * first, so an unchanged runtime costs no process spawn. Only a changed one
    * goes through `ensureInstalled`, which keeps another OpenClaw version and
    * stages the install so a failure leaves the runtime in place.
    */
@@ -575,7 +582,7 @@ export class ShellOpenClawBootstrapper implements OpenClawBootstrapper {
     }
     this.logger.info(
       { openclawVersion: template.version, runtimeDir },
-      "The OpenClaw runtime in place was not installed from the shipped lock; reinstalling it",
+      "The OpenClaw runtime in place does not match the shipped lock and patches; reinstalling it",
     );
     const result = await this.ensureInstalled({
       version: template.version,
@@ -710,8 +717,9 @@ export class ShellOpenClawBootstrapper implements OpenClawBootstrapper {
    *
    * `npm ci` honours the committed lockfile and the project's `overrides`,
    * neither of which a global install can carry. Staging keeps a failed or
-   * interrupted install from touching the runtime that is in place, so a
-   * rerun always starts from a working tree.
+   * interrupted install, or one whose runtime patches do not apply, from
+   * touching the runtime that is in place, so a rerun always starts from a
+   * working tree.
    */
   private async installLockedRuntime(
     npmPrefix: string,
@@ -767,6 +775,16 @@ export class ShellOpenClawBootstrapper implements OpenClawBootstrapper {
           stdout: truncateText(installResult.stdout, 2000),
         },
       };
+    }
+
+    try {
+      await applyOpenClawRuntimePatches(
+        resolveOpenClawRuntimePackageRoot(stagingDir),
+        OPENCLAW_RUNTIME_PATCHES,
+      );
+    } catch (error) {
+      await rm(stagingDir, { recursive: true, force: true });
+      throw error;
     }
 
     // A restrictive umask on the installing shell would leave the tree
@@ -1062,9 +1080,10 @@ const linkOpenClawBin = async (runtimeDir: string, npmPrefix: string): Promise<v
 };
 
 /**
- * True when the runtime in place was installed from exactly this lock and the
- * prefix's `openclaw` resolves into it. A matching `--version` alone is not
- * enough: a CLI installed any other way carries none of the overrides.
+ * True when the runtime in place was installed from exactly this lock, carries
+ * the runtime patches and the prefix's `openclaw` resolves into it. A matching
+ * `--version` alone is not enough: a CLI installed any other way carries none
+ * of the overrides, and one installed by an earlier release lacks the patches.
  */
 const isLockedRuntimeCurrent = async (
   runtimeDir: string,
@@ -1083,7 +1102,8 @@ const isLockedRuntimeCurrent = async (
       manifestText !== template.manifestText ||
       lockfileText !== template.lockfileText ||
       installedVersion === undefined ||
-      !versionsMatch(installedVersion, template.version)
+      !versionsMatch(installedVersion, template.version) ||
+      !(await areOpenClawRuntimePatchesApplied(packageRoot, OPENCLAW_RUNTIME_PATCHES))
     ) {
       return false;
     }

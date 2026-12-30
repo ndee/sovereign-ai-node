@@ -13879,8 +13879,9 @@ export default function (api) {
           workspace: llmTaskWorkspaceDir,
           // OpenRouter privacy routing: OpenClaw forwards
           // `models["openrouter/<model>"].params.provider` as the `provider`
-          // block of the request body (compat.openRouterRouting), keyed by
-          // the model a call actually uses, so every agent model needs one.
+          // block of the request body, keyed by the model a call actually
+          // uses, so every agent model needs one. For `llm-task` it does so
+          // only with the patch from openclaw/runtime-patches.ts.
           models: buildOpenClawOpenRouterModelsParams(
             [
               normalizeOpenClawAgentModel(runtimeConfig.openrouter.model),

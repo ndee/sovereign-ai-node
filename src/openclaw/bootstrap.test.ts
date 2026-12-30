@@ -37,6 +37,31 @@ import {
   SOVEREIGN_PINNED_OPENCLAW_VERSION_ALIAS,
 } from "./bootstrap.js";
 
+const PLUGIN = vi.hoisted(() => ({
+  file: "dist/extensions/openrouter/index.js",
+  original: "hooks({\n\tchat: route,\n});\n",
+  patched: "hooks({\n\tchat: route,\n\treview: route,\n});\n",
+}));
+
+// The real patch applies only to the real package, which the E2E install jobs
+// install; the fake package gets one of the same kind.
+vi.mock("./runtime-patches.js", async (importActual) => {
+  const actual = await importActual<typeof import("./runtime-patches.js")>();
+  return {
+    ...actual,
+    OPENCLAW_RUNTIME_PATCHES: [
+      {
+        id: "fake-patch",
+        file: PLUGIN.file,
+        originalSha256: actual.sha256Hex(PLUGIN.original),
+        patchedSha256: actual.sha256Hex(PLUGIN.patched),
+        anchorLine: "\tchat: route,",
+        addedLine: "\treview: route,",
+      },
+    ],
+  };
+});
+
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEMPLATE_DIR = join(REPO_ROOT, "deploy", "openclaw-runtime");
 const LOCKED_RUNTIMES = [
@@ -111,6 +136,7 @@ type FakePackageOptions = {
   bin?: unknown;
   binMode?: number;
   matrixExtension?: boolean;
+  plugin?: string;
 };
 
 /** What a real `npm ci` of the locked project leaves behind, reduced to what the bootstrapper reads. */
@@ -131,6 +157,9 @@ const writeFakeOpenClawPackage = async (
   await writeFile(join(packageRoot, "openclaw.mjs"), "#!/usr/bin/env node\n", "utf8");
   await chmod(join(packageRoot, "openclaw.mjs"), options.binMode ?? 0o755);
   await writeFile(join(packageRoot, "dist", "index.js"), "export {};\n", "utf8");
+  const pluginPath = join(packageRoot, PLUGIN.file);
+  await mkdir(dirname(pluginPath), { recursive: true });
+  await writeFile(pluginPath, options.plugin ?? PLUGIN.original, "utf8");
   if (options.matrixExtension === true) {
     const extensionDir = join(packageRoot, "extensions", "matrix");
     await mkdir(extensionDir, { recursive: true });
@@ -1155,6 +1184,86 @@ const ageRuntimeLock = async (runtimeDir: string): Promise<string> => {
   return earlierText;
 };
 
+describe("ShellOpenClawBootstrapper patches the locked runtime", () => {
+  const pluginPathOf = (runtimeDir: string): string =>
+    join(resolveOpenClawRuntimePackageRoot(runtimeDir), PLUGIN.file);
+
+  it("installs the runtime with the patch in place", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, runtimeDir } = await unprivilegedInstall();
+
+      await bootstrapper.ensureInstalled(INSTALL);
+
+      expect(await readFile(pluginPathOf(runtimeDir), "utf8")).toBe(PLUGIN.patched);
+    });
+  });
+
+  it("stops a first install when the package is not the one the patch was made for", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, runtimeDir, linkPath } = await unprivilegedInstall({
+        ciPackage: { plugin: "something else\n" },
+      });
+
+      await expect(bootstrapper.ensureInstalled(INSTALL)).rejects.toMatchObject({
+        code: "OPENCLAW_INSTALL_FAILED",
+        retryable: false,
+        details: { patch: "fake-patch" },
+      });
+      expect(existsSync(runtimeDir)).toBe(false);
+      expect(existsSync(`${runtimeDir}.staging`)).toBe(false);
+      expect(existsSync(linkPath())).toBe(false);
+    });
+  });
+
+  // Hosts installed before the patch run the same OpenClaw from the same lock.
+  it.each([
+    ["ensureInstalled", async (b: ShellOpenClawBootstrapper) => b.ensureInstalled(INSTALL)],
+    ["refreshLockedRuntime", async (b: ShellOpenClawBootstrapper) => b.refreshLockedRuntime()],
+  ])("%s reinstalls an unpatched runtime of the shipped lock", async (_label, update) => {
+    await withUid(1001, async () => {
+      const { bootstrapper, calls, runtimeDir } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      await writeFile(pluginPathOf(runtimeDir), PLUGIN.original, "utf8");
+      calls.length = 0;
+
+      await update(bootstrapper);
+
+      expect(callsTo(calls, "npm", "ci")).toHaveLength(1);
+      expect(await readFile(pluginPathOf(runtimeDir), "utf8")).toBe(PLUGIN.patched);
+      calls.length = 0;
+      expect(await bootstrapper.refreshLockedRuntime()).toEqual({
+        outcome: "current",
+        version: PIN,
+      });
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it("stops an update whose patch does not apply and keeps the runtime in place", async () => {
+    await withUid(1001, async () => {
+      const { bootstrapper, runtimeDir, linkPath, serviceHome } = await unprivilegedInstall();
+      await bootstrapper.ensureInstalled(INSTALL);
+      await writeFile(pluginPathOf(runtimeDir), PLUGIN.original, "utf8");
+      const linkBefore = await readlink(linkPath());
+      const mismatching = new ShellOpenClawBootstrapper(
+        createWorld(() => dirname(linkPath()), { ciPackage: { plugin: "something else\n" } })
+          .runner,
+        createLogger(),
+        serviceHome,
+      );
+
+      await expect(mismatching.refreshLockedRuntime()).rejects.toMatchObject({
+        code: "OPENCLAW_INSTALL_FAILED",
+        retryable: false,
+        details: { patch: "fake-patch" },
+      });
+      expect(await readFile(pluginPathOf(runtimeDir), "utf8")).toBe(PLUGIN.original);
+      expect(await readlink(linkPath())).toBe(linkBefore);
+      expect(existsSync(`${runtimeDir}.staging`)).toBe(false);
+    });
+  });
+});
+
 describe("ShellOpenClawBootstrapper refreshes an installed runtime to the shipped lock", () => {
   it("reinstalls a runtime of the pinned version whose lock is an earlier one", async () => {
     await withUid(1001, async () => {
@@ -1372,6 +1481,7 @@ describe("ShellOpenClawBootstrapper repairs bundled extension dependencies in th
       await bootstrapper.ensureInstalled(INSTALL);
       await writeFakeOpenClawPackage(resolveOpenClawRuntimePackageRoot(runtimeDir), {
         matrixExtension: true,
+        plugin: PLUGIN.patched,
       });
       calls.length = 0;
 

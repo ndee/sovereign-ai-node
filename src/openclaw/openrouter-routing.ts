@@ -8,11 +8,16 @@
  * `provider` field of the request body; this module renders that block from
  * the node's `openrouter.privacy` config.
  *
- * OpenClaw (2026.3.x) reads `agents.defaults.models["<provider>/<model>"].params`
- * via `resolveExtraParams()` and, when `params.provider` is an object and the
- * provider is `openrouter`, injects it into `model.compat.openRouterRouting`
- * so pi-ai sets `provider` in the OpenAI-completions request body
- * (`extra-params.ts`, `createStreamFnWithExtraParams`).
+ * OpenClaw reads `agents.defaults.models["openrouter/<model>"].params`. For an
+ * agent turn its OpenRouter plugin (2026.8: `wrapOpenRouterProviderStream`)
+ * copies `params.provider` into the request body. `llm-task` takes another path
+ * in 2026.8, on which the packaged plugin applies no params at all, so node
+ * patches the runtime it installs (`runtime-patches.ts`) to cover it.
+ * `compat.openRouterRouting` in the config is no substitute: OpenClaw honours it
+ * only for a base URL other than OpenRouter's own.
+ *
+ * What is really sent is checked in CI against the installed gateway, for both
+ * kinds of request (`scripts/ci/verify-openrouter-routing.sh`).
  *
  * The strict profile below is the DEFAULT; operators must opt out explicitly.
  */

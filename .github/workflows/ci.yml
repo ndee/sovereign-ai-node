@@ -441,12 +441,35 @@ jobs:
       - name: Verify undici and the model catalog switch on the installed OpenClaw
         run: sudo env "PATH=$PATH" bash scripts/ci/verify-model-catalog-refresh.sh
 
+      # Reads the requests the installed gateway really sends to openrouter.ai
+      # (led to a local stand-in): the provider routing rule has to be on
+      # llm-task requests as well as on chat, and is missing on llm-task when
+      # the runtime patch is taken out.
+      - name: Verify chat and llm-task requests carry the provider routing rule
+        run: sudo env "PATH=$PATH" bash scripts/ci/verify-openrouter-routing.sh
+
+      # A node installed by an earlier release runs the same OpenClaw from the
+      # same lock, without the patch. An updater that replaces the node package
+      # in place runs only this reconcile.
+      - name: Verify a runtime refresh patches an unpatched OpenClaw
+        run: |
+          sudo env "PATH=$PATH" bash scripts/ci/verify-openrouter-routing.sh restore-packaged-plugin
+          sudo env "PATH=$PATH" sovereign-node reconcile --refresh-runtime --json > /tmp/runtime-refresh.json || {
+            cat /tmp/runtime-refresh.json
+            exit 1
+          }
+          jq '.result.runtimeRefresh' /tmp/runtime-refresh.json
+          jq -e '.result.runtimeRefresh | .runtimeLock == "reinstalled" and .restarted and .ready' \
+            /tmp/runtime-refresh.json > /dev/null
+          sudo env "PATH=$PATH" bash scripts/ci/verify-openrouter-routing.sh
+        timeout-minutes: 10
+
       # A model OpenRouter does not list is refused before anything is written.
       # The verdict comes from OpenRouter's public metadata; when that cannot be
       # reached the node saves with a warning instead, so the step is skipped.
       - name: Verify an unservable OpenRouter model is refused and nothing is written
         run: |
-          if ! curl -sf -o /dev/null --max-time 20 https://openrouter.ai/api/v1/models/qwen/qwen3-30b-a3b-instruct-2507/endpoints; then
+          if ! curl -sf -o /dev/null --max-time 20 https://openrouter.ai/api/v1/models/qwen/qwen3.8-27b/endpoints; then
             echo "::warning::OpenRouter metadata unreachable from this runner; servability refusal not exercised"
             exit 0
           fi
@@ -476,7 +499,7 @@ jobs:
           printf '[Service]\nExecPaths=/usr/bin/sleep\nExecStart=\nExecStart=/usr/bin/sleep 600\n' | sudo tee "$dropin/ci-never-listens.conf" > /dev/null
           rc=0
           sudo env "PATH=$PATH" SOVEREIGN_NODE_GATEWAY_READY_TIMEOUT_MS=30000 \
-            sovereign-node reconfigure openrouter --model qwen/qwen3-30b-a3b-instruct-2507 --json \
+            sovereign-node reconfigure openrouter --model qwen/qwen3.8-27b --json \
             > /tmp/reconfigure.json || rc=$?
           jq . /tmp/reconfigure.json
           test "$rc" -eq 0
@@ -503,7 +526,7 @@ jobs:
       # The model change above re-rendered the config: the catalog refresh
       # stays off and the gateway replies on the new model.
       - name: Verify the model change kept the catalog refresh off and the gateway replies
-        run: sudo env "PATH=$PATH" bash scripts/ci/verify-model-catalog-refresh.sh qwen/qwen3-30b-a3b-instruct-2507
+        run: sudo env "PATH=$PATH" bash scripts/ci/verify-model-catalog-refresh.sh qwen/qwen3.8-27b
 
       # The bot accounts keep the same sender allowlist when federation is
       # switched on, when it is switched off, and on a later render with it on.
@@ -884,6 +907,11 @@ jobs:
       - name: Verify the gateway and scan units run inside their systemd sandbox
         run: sudo env "PATH=$PATH" bash scripts/ci/verify-systemd-sandbox.sh
 
+      # The re-run below then has to patch the runtime again, as an update from
+      # a release without the patch does.
+      - name: Put the packaged OpenRouter plugin back
+        run: sudo env "PATH=$PATH" bash scripts/ci/verify-openrouter-routing.sh restore-packaged-plugin
+
       # A second run in the same API process finds the system gateway unit
       # installed. OpenClaw's doctor repairs its state only while that gateway
       # is stopped, so the service user must be able to stop it.
@@ -906,10 +934,13 @@ jobs:
           curl -s -o /dev/null --max-time 5 --retry 10 --retry-connrefused --retry-delay 3 http://127.0.0.1:18789/
         timeout-minutes: 16
 
+      - name: Verify the re-run patched OpenClaw and its requests carry the provider routing rule
+        run: sudo env "PATH=$PATH" bash scripts/ci/verify-openrouter-routing.sh
+
       - name: Reconfigure OpenRouter through the setup API and require a restarted, ready gateway
         run: |
           before="$(systemctl show -p ActiveEnterTimestampMonotonic --value sovereign-openclaw-gateway.service)"
-          sudo env "PATH=$PATH" bash "$WEB_E2E" reconfigure-openrouter qwen/qwen3-30b-a3b-instruct-2507 /tmp/web-reconfigure.json
+          sudo env "PATH=$PATH" bash "$WEB_E2E" reconfigure-openrouter qwen/qwen3.8-27b /tmp/web-reconfigure.json
           jq -e '
             .result.gateway.ready == true
             and .result.gateway.restarted == true
