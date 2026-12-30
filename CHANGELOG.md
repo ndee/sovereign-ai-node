@@ -9,6 +9,13 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.
 From this point forward, GitHub Release notes are auto-generated from commit history
 by the `.github/workflows/release.yml` workflow.
 
+## [2.16.7](https://github.com/ndee/sovereign-ai-node/compare/v2.16.6...v2.16.7) (2026-12-30)
+
+
+### Bug Fixes
+
+* **openclaw:** send the provider routing rule with llm-task requests ([#378](https://github.com/ndee/sovereign-ai-node/issues/378)) ([eecacb1](https://github.com/ndee/sovereign-ai-node/commit/eecacb10a475232a612f80472898229fae35bc7d))
+
 ## [2.16.6](https://github.com/ndee/sovereign-ai-node/compare/v2.16.5...v2.16.6) (2026-12-04)
 
 
